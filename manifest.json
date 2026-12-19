@@ -50,7 +50,6 @@
         "src/rateLimit.js",
         "src/paths.js",
         "src/authors.js",
-        "src/queryId.js",
         "src/debugLog.js",
         "content/bridge.js"
       ],

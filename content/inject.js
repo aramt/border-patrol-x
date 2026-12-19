@@ -27,7 +27,10 @@
   };
   try { delete globalThis.XCF; } catch (err) { /* the page may have frozen it */ }
 
-  if (!extractAccounts || !interpretAboutResponse || !buildLookupPlan) return;
+  if (!extractAccounts || !interpretAboutResponse || !buildLookupPlan) {
+    try { console.warn("[X Country Allowlist] page script is missing its helpers; lookups are off"); } catch (err) {}
+    return;
+  }
 
   // X's public web-client bearer. It identifies the web app, not the user.
   // Real requests prefer the Authorization header captured from X itself.

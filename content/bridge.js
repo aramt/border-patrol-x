@@ -9,6 +9,13 @@
   var XCF = globalThis.XCF;
   if (!XCF || !XCF.decide || !XCF.createCache || !XCF.sanitizeSettings || !XCF.usernameFromUrl || !XCF.pickAuthor) return;
 
+  // src/queryId.js is loaded only in the MAIN world: Chrome injects a file
+  // listed in two content-script entries only once per frame, so sharing it
+  // left inject.js without buildLookupPlan. This copy of the check is enough here.
+  function isQueryId(value) {
+    return typeof value === "string" && /^[A-Za-z0-9_-]{10,80}$/.test(value);
+  }
+
   var CACHE_OPTIONS = {
     ttlMs: 24 * 60 * 60 * 1000,
     unknownTtlMs: 6 * 60 * 60 * 1000,
@@ -85,7 +92,7 @@
           cache.bulkLoad(response.cache || [], Date.now());
           seen = Array.isArray(response.seen) ? response.seen.slice() : [];
           if (XCF.appendLookup) log = XCF.appendLookup(response.log || [], null, 20);
-          if (response.query && XCF.isQueryId && XCF.isQueryId(response.query.id)) {
+          if (response.query && isQueryId(response.query.id)) {
             query = {
               id: response.query.id,
               host: response.query.host === "api" ? "api" : "web"
@@ -112,7 +119,7 @@
 
   function rememberQuery(next) {
     try {
-      if (!next || !XCF.isQueryId || !XCF.isQueryId(next.id)) return;
+      if (!next || !isQueryId(next.id)) return;
       var host = next.host === "api" ? "api" : "web";
       if (query && query.id === next.id && query.host === host) return;
       query = { id: next.id, host: host };

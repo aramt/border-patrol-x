@@ -26,3 +26,16 @@ test("the manifest points at files that exist and icons are PNGs", () => {
     assert.ok(bytes.length > 50);
   });
 });
+
+test("no script file is shared between the isolated and MAIN-world entries", () => {
+  // Chrome injects a file only once per frame, so a shared file would be
+  // missing from one of the two worlds.
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
+  const seen = new Map();
+  for (const script of manifest.content_scripts) {
+    for (const file of script.js) {
+      assert.equal(seen.has(file), false, file + " is listed in more than one content script entry");
+      seen.set(file, script.world);
+    }
+  }
+});
