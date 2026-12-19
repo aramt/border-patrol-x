@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>X Country Allowlist</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main>
+    <h1>X Country Allowlist</h1>
+    <label class="toggle">
+      <input id="enabled" type="checkbox">
+      <span>Filter this account’s timeline</span>
+    </label>
+    <p id="count">Checking this page…</p>
+    <p id="allow"></p>
+    <h2>Recent lookups</h2>
+    <p id="log-empty">No lookups yet.</p>
+    <ol id="log"></ol>
+    <button id="options" type="button">Edit allowlist</button>
+  </main>
+  <script src="../src/countries.js"></script>
+  <script src="../src/settings.js"></script>
+  <script src="../src/debugLog.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

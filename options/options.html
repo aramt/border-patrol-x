@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>X Country Allowlist</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1>X Country Allowlist</h1>
+    <p class="lede">
+      A post stays up when X says that account is based in a country or region you check.
+      Checking a country turns filtering on. Turn the switch off to keep the allowlist and show every post.
+    </p>
+
+    <section class="card">
+      <label class="toggle">
+        <input id="enabled" type="checkbox">
+        <span>Filter posts on X</span>
+      </label>
+      <p id="empty-warning" class="warning" hidden>
+        No countries are selected. With filtering on, every account whose country X reports will be filtered.
+      </p>
+    </section>
+
+    <section class="card">
+      <fieldset>
+        <legend>When a country is not allowed</legend>
+        <label><input type="radio" name="presentation" value="collapse" checked> Collapse, with a “show” line</label>
+        <label><input type="radio" name="presentation" value="hide"> Hide the post</label>
+      </fieldset>
+      <fieldset>
+        <legend>When X has no country</legend>
+        <label><input type="radio" name="unknown" value="allow" checked> Allow the post</label>
+        <label><input type="radio" name="unknown" value="hide"> Filter the post</label>
+      </fieldset>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <label class="search-label" for="search">Allow these countries and regions</label>
+        <input id="search" type="search" placeholder="Search names or aliases, such as USA or Turkey" autocomplete="off">
+      </div>
+      <div class="row actions">
+        <button id="select-shown" type="button">Allow shown</button>
+        <button id="clear-shown" type="button">Clear shown</button>
+        <button id="clear-cache" type="button">Clear saved countries</button>
+      </div>
+      <p id="saved" class="saved" role="status"></p>
+      <div id="choices"></div>
+    </section>
+
+    <section class="card">
+      <h2>Recent lookups</h2>
+      <p class="hint">The last lookups from x.com. auth, bad-query, and error mean that post was left visible.</p>
+      <p id="log-empty">No lookups yet.</p>
+      <ol id="log"></ol>
+    </section>
+  </main>
+  <script src="../src/countries.js"></script>
+  <script src="../src/settings.js"></script>
+  <script src="../src/debugLog.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

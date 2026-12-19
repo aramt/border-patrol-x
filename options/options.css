@@ -1,0 +1,132 @@
+:root {
+  color-scheme: light dark;
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: Canvas;
+  color: CanvasText;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+}
+
+.lede {
+  margin: 0 0 20px;
+}
+
+.card {
+  border: 1px solid GrayText;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 0 0 16px;
+}
+
+fieldset {
+  border: 0;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+legend {
+  font-weight: 650;
+  margin-bottom: 6px;
+}
+
+label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 4px 0;
+}
+
+.toggle {
+  font-weight: 650;
+}
+
+.warning {
+  margin: 12px 0 0;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.search-label {
+  font-weight: 650;
+}
+
+input[type="search"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid GrayText;
+  border-radius: 8px;
+  background: Field;
+  color: FieldText;
+  font: inherit;
+}
+
+.actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+button {
+  padding: 6px 12px;
+  border: 1px solid ButtonBorder;
+  border-radius: 999px;
+  background: ButtonFace;
+  color: ButtonText;
+  font: inherit;
+  cursor: pointer;
+}
+
+.saved {
+  min-height: 1.2em;
+  margin: 8px 0;
+}
+
+.group {
+  margin-top: 16px;
+}
+
+.group h2,
+.card h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.hint,
+#log-empty {
+  margin: 0 0 8px;
+}
+
+#log {
+  margin: 0;
+  padding-left: 18px;
+}
+
+#log:empty {
+  display: none;
+}
+
+.choice-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 2px 16px;
+}
