@@ -19,6 +19,9 @@
     var minIntervalMs = asNumber(opts.minIntervalMs, 800);
     var baseBackoffMs = Math.max(1, asNumber(opts.baseBackoffMs, 20 * 1000));
     var maxBackoffMs = Math.max(baseBackoffMs, asNumber(opts.maxBackoffMs, 10 * 60 * 1000));
+    // Requests left in X's own window that lookups must not use, so X's
+    // About page (same endpoint, same quota) still loads.
+    var reserve = asNumber(opts.reserve, 0);
     var stamps = [];
     var lastSentAt = null;
     var backoffUntil = 0;
@@ -61,6 +64,19 @@
       return { backoffMs: delay, backoffUntil: backoffUntil, failures: failures };
     }
 
+    // X reports its quota on every response (x-rate-limit-remaining and
+    // x-rate-limit-reset). When only the reserve is left, or X says 429,
+    // pause until X's window resets.
+    function recordQuota(remaining, resetAtMs, now) {
+      var left = Number(remaining);
+      var resetAt = Number(resetAtMs);
+      var time = Number(now);
+      if (!isFinite(left) || !isFinite(resetAt) || !isFinite(time) || resetAt <= time) return false;
+      if (left > reserve) return false;
+      backoffUntil = Math.max(backoffUntil, Math.min(resetAt, time + 20 * 60 * 1000));
+      return true;
+    }
+
     function reset() {
       stamps = [];
       lastSentAt = null;
@@ -82,6 +98,7 @@
       recordSent: recordSent,
       recordSuccess: recordSuccess,
       recordRateLimit: recordRateLimit,
+      recordQuota: recordQuota,
       reset: reset,
       snapshot: snapshot
     };

@@ -28,14 +28,14 @@ The extension learns that value in two ways, both inside the browser:
 1. **Passive.** A `MAIN`-world script wraps `fetch` and `XMLHttpRequest` before X’s scripts run. It only reads responses whose URL is `AboutAccountQuery`, `UserByScreenName`, or `UserByRestId`. Timeline payloads are not parsed. When a body contains `account_based_in`, the handle and country are cached.
 2. **Active, rate-limited.** For a visible post whose author is not cached, the isolated content script asks the page script to call AboutAccountQuery with the page’s own `fetch`, so the request uses the logged-in session (`ct0` CSRF cookie and X’s authorization header when one has been observed). Lookups ask for English (`x-twitter-client-language: en`).
 
-X addresses that query with a persisted id that changes when X redeploys. The extension prefers an id it has already seen in X’s own traffic. On the rebuilt x.com client (`data-app-version` on the page) it then tries the newest known id on `api.x.com` before the classic `x.com/i/api` ids. A wrong id, a generic HTTP error, or a network failure tries the next candidate instead of stopping. A missing Relay variable or `features` argument is retried once. At most eight requests are used for one author. A 429 backs off exponentially (20 seconds, doubling, capped at 10 minutes). There is also a cap of 24 lookups per minute and at least 250ms between them.
+X addresses that query with a persisted id that changes when X redeploys. The extension prefers an id it has already seen in X’s own traffic. On the rebuilt x.com client (`data-app-version` on the page) it then tries the newest known id on `api.x.com` before the classic `x.com/i/api` ids. A wrong id, a generic HTTP error, or a network failure tries the next candidate instead of stopping. A missing Relay variable or `features` argument is retried once. At most eight requests are used for one author. X allows 50 AboutAccountQuery calls per 15 minutes, and X's own About this account page draws on the same allowance. The extension reads X's `x-rate-limit-remaining` and `x-rate-limit-reset` headers and pauses lookups once 10 are left, until X's window resets, so About pages keep loading. The pause is saved in `chrome.storage.local`, so every x.com tab and the next page load respect it, and X's own About-page requests update it too. A 429 waits for that reset too, or backs off exponentially (20 seconds, doubling, capped at 10 minutes) when X sends no reset time. Without headers, the fallback cap is 40 lookups per 15 minutes, at least 250ms apart.
 
 Results are cached per username in `chrome.storage.local`:
 
 | Result | How long it is kept |
 | --- | --- |
-| Known country or region | 24 hours |
-| X replied, but no country | 6 hours |
+| Known country or region | 30 days |
+| X replied, but no country | 7 days |
 | Lookup failed | 20 seconds |
 
 The allowlist, on/off switch, hide-versus-collapse, and the unknown-country setting live in `chrome.storage.sync`.

@@ -49,7 +49,7 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
           });
           return;
         }
-        chrome.storage.local.get([KEYS.cache, KEYS.seen, KEYS.query, KEYS.log], function (localData) {
+        chrome.storage.local.get([KEYS.cache, KEYS.seen, KEYS.query, KEYS.log, KEYS.pause], function (localData) {
           if (storageError()) {
             reply({
               ok: true,
@@ -67,7 +67,8 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
             cache: Array.isArray(localData[KEYS.cache]) ? localData[KEYS.cache] : [],
             seen: Array.isArray(localData[KEYS.seen]) ? localData[KEYS.seen] : [],
             query: localData[KEYS.query] && XCF.isQueryId(localData[KEYS.query].id) ? localData[KEYS.query] : null,
-            log: XCF.appendLookup(localData[KEYS.log] || [], null, 20)
+            log: XCF.appendLookup(localData[KEYS.log] || [], null, 20),
+            pause: Number(localData[KEYS.pause]) || 0
           });
         });
       });
@@ -117,6 +118,15 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     if (message.type === "setLog") {
       var lookupLog = XCF.appendLookup(message.log, null, 20);
       chrome.storage.local.set({ [KEYS.log]: lookupLog }, function () {
+        reply({ ok: !storageError() });
+      });
+      return true;
+    }
+
+    if (message.type === "setPause") {
+      // Lookups pause in every x.com tab until X's quota window resets.
+      var until = Math.min(Number(message.until) || 0, Date.now() + 20 * 60 * 1000);
+      chrome.storage.local.set({ [KEYS.pause]: until > Date.now() ? until : 0 }, function () {
         reply({ ok: !storageError() });
       });
       return true;

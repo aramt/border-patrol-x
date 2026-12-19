@@ -66,3 +66,30 @@ test("rate-limit responses back off exponentially and success resets the streak"
   assert.equal(afterReset.failures, 1);
   assert.equal(afterReset.backoffMs, 100);
 });
+
+test("X's quota headers pause lookups once only the reserve is left", () => {
+  const limiter = createRateLimiter({ maxPerWindow: 100, windowMs: 10_000, minIntervalMs: 0, reserve: 10 });
+  assert.equal(limiter.recordQuota(11, 5000, 0), false);
+  assert.equal(limiter.canRequest(1).ok, true);
+  assert.equal(limiter.recordQuota(10, 5000, 0), true);
+  const paused = limiter.canRequest(1);
+  assert.equal(paused.ok, false);
+  assert.equal(paused.reason, "backoff");
+  assert.equal(paused.retryAfterMs, 4999);
+  assert.equal(limiter.canRequest(5000).ok, true);
+});
+
+test("a 429 with X's reset time waits for that reset", () => {
+  const limiter = createRateLimiter({ minIntervalMs: 0, baseBackoffMs: 100, reserve: 10 });
+  limiter.recordRateLimit(0);
+  limiter.recordQuota(0, 600_000, 0);
+  assert.equal(limiter.canRequest(599_999).ok, false);
+  assert.equal(limiter.canRequest(600_000).ok, true);
+});
+
+test("bad or past quota values are ignored", () => {
+  const limiter = createRateLimiter({ minIntervalMs: 0, reserve: 10 });
+  assert.equal(limiter.recordQuota(NaN, 5000, 0), false);
+  assert.equal(limiter.recordQuota(0, 0, 100), false);
+  assert.equal(limiter.canRequest(101).ok, true);
+});

@@ -178,6 +178,13 @@
           result.then(function (response) {
             try {
               if (!response || typeof response.clone !== "function") return;
+              if (/AboutAccountQuery/.test(url) && response.headers) {
+                var left = response.headers.get("x-rate-limit-remaining");
+                var resetAt = response.headers.get("x-rate-limit-reset");
+                if (left != null && resetAt != null) {
+                  post({ type: "quota", quota: { remaining: Number(left), reset: Number(resetAt) * 1000 } });
+                }
+              }
               var copy = response.clone();
               copy.text().then(function (body) { inspectText(url, body); }).catch(function () {});
             } catch (err) { /* body was not cloneable */ }
@@ -321,7 +328,16 @@
       if (text.length > 1500000) text = "";
       var body = null;
       try { body = text ? JSON.parse(text) : null; } catch (err) { body = null; }
+      var quota = null;
+      try {
+        var remaining = response.headers.get("x-rate-limit-remaining");
+        var resetAt = response.headers.get("x-rate-limit-reset");
+        if (remaining != null && resetAt != null) {
+          quota = { remaining: Number(remaining), reset: Number(resetAt) * 1000 };
+        }
+      } catch (err) { quota = null; }
       return {
+        quota: quota,
         kind: classify(response.status, body || {}),
         status: response.status,
         body: body,
@@ -329,7 +345,7 @@
         network: false
       };
     } catch (err) {
-      return { kind: "error", status: 0, body: null, text: "", network: true };
+      return { kind: "error", status: 0, body: null, text: "", network: true, quota: null };
     }
   }
 
@@ -353,6 +369,7 @@
       return;
     }
     var last = null;
+    var quota = null;
     var attempts = 0;
     var index = 0;
     while (index < plan.length && attempts < 8) {
@@ -367,12 +384,14 @@
         interpreted = result.kind === "ok" ? interpretAboutResponse(result.body, username) : null;
       }
       last = result;
+      if (result.quota) quota = result.quota;
       if (lookupShouldStop(result.kind)) {
         post({
           type: "lookup-result",
           kind: result.kind,
           username: username,
-          detail: detailFor(result)
+          detail: detailFor(result),
+          quota: quota
         });
         return;
       }
@@ -383,7 +402,8 @@
           kind: "ok",
           username: interpreted.username || username,
           country: interpreted.country,
-          query: pinned
+          query: pinned,
+          quota: quota
         });
         return;
       }
@@ -405,7 +425,8 @@
       type: "lookup-result",
       kind: kind,
       username: username,
-      detail: detailFor(last)
+      detail: detailFor(last),
+      quota: quota
     });
   }
 

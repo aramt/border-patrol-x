@@ -33,7 +33,8 @@
     cache: "xcfCache",
     seen: "xcfSeen",
     query: "xcfQuery",
-    log: "xcfLog"
+    log: "xcfLog",
+    pause: "xcfPause"
   };
 
   function freshDefaults() {

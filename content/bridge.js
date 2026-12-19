@@ -17,8 +17,10 @@
   }
 
   var CACHE_OPTIONS = {
-    ttlMs: 24 * 60 * 60 * 1000,
-    unknownTtlMs: 6 * 60 * 60 * 1000,
+    // An account's "based in" rarely changes, and every lookup spends X's
+    // 50-per-15-minute quota, so results are kept for a long time.
+    ttlMs: 30 * 24 * 60 * 60 * 1000,
+    unknownTtlMs: 7 * 24 * 60 * 60 * 1000,
     errorTtlMs: 20 * 1000,
     maxEntries: 5000
   };
@@ -36,9 +38,13 @@
 
   var settings = XCF.sanitizeSettings(null);
   var cache = XCF.createCache(CACHE_OPTIONS);
+  // X allows 50 AboutAccountQuery calls per 15 minutes, shared with X's own
+  // About page. The window below is a fallback; recordQuota follows the
+  // headers X sends and keeps 10 calls for the user.
   var limiter = XCF.createRateLimiter({
-    maxPerWindow: 24,
-    windowMs: 60 * 1000,
+    maxPerWindow: 40,
+    windowMs: 15 * 60 * 1000,
+    reserve: 10,
     minIntervalMs: 250,
     baseBackoffMs: 20 * 1000,
     maxBackoffMs: 10 * 60 * 1000
@@ -92,6 +98,7 @@
           cache.bulkLoad(response.cache || [], Date.now());
           seen = Array.isArray(response.seen) ? response.seen.slice() : [];
           if (XCF.appendLookup) log = XCF.appendLookup(response.log || [], null, 20);
+          applyPause(response.pause);
           if (response.query && isQueryId(response.query.id)) {
             query = {
               id: response.query.id,
@@ -126,6 +133,30 @@
       safeSend({ type: "setQuery", query: query });
       postToPage({ type: "config", query: query });
     } catch (err) { /* lookups can continue with the in-memory id */ }
+  }
+
+  var sharedPause = 0;
+
+  // Tell every x.com tab, and the next page load, to wait as long as this one.
+  function sharePause() {
+    try {
+      var until = limiter.snapshot().backoffUntil;
+      if (!until || until <= Date.now() || until <= sharedPause) return;
+      sharedPause = until;
+      safeSend({ type: "setPause", until: until });
+    } catch (err) { /* this tab still waits on its own */ }
+  }
+
+  function applyPause(until) {
+    var value = Number(until);
+    if (!isFinite(value) || value <= Date.now()) return;
+    sharedPause = Math.max(sharedPause, value);
+    limiter.recordQuota(0, value, Date.now());
+  }
+
+  function applyQuota(quota) {
+    if (!quota) return;
+    if (limiter.recordQuota(quota.remaining, quota.reset, Date.now())) sharePause();
   }
 
   function schedulePersist() {
@@ -190,12 +221,14 @@
         status: statusForLookup(data),
         detail: data.detail || ""
       });
+      applyQuota(data.quota);
       if (data.kind === "ok") {
         limiter.recordSuccess();
         if (data.query) rememberQuery(data.query);
         storeAccount(data.username, data.country || null);
       } else if (data.kind === "rateLimit" || data.kind === "auth") {
         limiter.recordRateLimit(Date.now());
+        if (data.kind === "rateLimit") sharePause();
         if (key) cache.set(key, { status: "error" }, Date.now());
         schedulePersist();
       } else if (data.kind === "bad-query") {
@@ -244,6 +277,7 @@
       if (data.type === "accounts") absorbAccounts(data.accounts);
       else if (data.type === "lookup-result") onLookup(data);
       else if (data.type === "query") rememberQuery(data.query);
+      else if (data.type === "quota") { applyQuota(data.quota); pump(); }
     } catch (err) { /* fail open */ }
   });
 
@@ -597,6 +631,9 @@
         for (var i = 0; i < marked.length; i++) marked[i].setAttribute("data-xcf-sig", "");
         scheduleScan();
         pump();
+      }
+      if (area === "local" && changes[XCF.STORAGE_KEYS.pause]) {
+        applyPause(changes[XCF.STORAGE_KEYS.pause].newValue);
       }
       if (area === "local" && changes[XCF.STORAGE_KEYS.cache] && !writingCache) {
         cache.bulkLoad(changes[XCF.STORAGE_KEYS.cache].newValue || [], Date.now());
